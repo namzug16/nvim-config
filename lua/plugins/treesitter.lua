@@ -5,15 +5,16 @@ return {
 		local configs = require("nvim-treesitter.configs")
 
 		configs.setup({
-			ensure_intalled = {
+			ensure_installed = {
 				-- golang
 				"go",
 				"gomod",
 				"gowork",
 				"gosum",
 				"templ",
-				"nvim-ts-autotag",
 				"dart",
+				"markdown",
+				"markdown_inline",
 			},
 			auto_install = true,
 			sync_install = false,
