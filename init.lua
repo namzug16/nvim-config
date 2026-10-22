@@ -134,7 +134,9 @@ end, { nargs = 1 })
 -- LSP
 -- ============================================================================
 
-vim.lsp.enable({ 'luals', 'bashls', 'html', 'ts_ls', 'gopls', 'dartls', 'clangd', 'postgres_lsp', 'pyright' })
+vim.filetype.add({ extension = { dsx = "dsx" } })
+
+vim.lsp.enable({ 'luals', 'bashls', 'html', 'ts_ls', 'gopls', 'dartls', 'clangd', 'postgres_lsp', 'pyright', 'dsx'})
 
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
