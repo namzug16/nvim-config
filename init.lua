@@ -77,13 +77,19 @@ vim.keymap.set("n", "<leader>bh", ":bprev<CR>", { silent = true })
 vim.keymap.set("n", "<leader>wa", ":wa<CR>", { silent = true })
 
 -- extra
-vim.keymap.set({ "n", "v" }, "<leader>cd", vim.diagnostic.open_float, { silent = true })
 vim.keymap.set({ "n", "v" }, "1k", "<C-U>zz", { silent = true })
 vim.keymap.set({ "n", "v" }, "1j", "<C-D>zz", { silent = true })
 
--- diagnostic navigation
-vim.keymap.set("n", "<leader>ej", vim.diagnostic.goto_next, { silent = true })
-vim.keymap.set("n", "<leader>ek", vim.diagnostic.goto_prev, { silent = true })
+-- search
+vim.opt.ignorecase = true
+vim.opt.smartcase = false
+
+-- Copy Full File-Path
+vim.keymap.set("n", "<leader>pa", function()
+  local path = vim.fn.expand("%:p")
+  vim.fn.setreg("+", path)
+  print("file:", path)
+end)
 
 -- folding
 vim.opt.foldmethod = "marker"
@@ -131,59 +137,6 @@ vim.api.nvim_create_user_command('RS', function(opts)
 end, { nargs = 1 })
 
 -- ============================================================================
--- LSP
--- ============================================================================
-
-vim.filetype.add({ extension = { dsx = "dsx" } })
-
-vim.lsp.enable({ 'luals', 'bashls', 'html', 'ts_ls', 'gopls', 'dartls', 'clangd', 'postgres_lsp', 'pyright', 'dsx'})
-
-vim.api.nvim_create_autocmd('LspAttach', {
-  callback = function(ev)
-    local client = vim.lsp.get_client_by_id(ev.data.client_id)
-    if client:supports_method('textDocument/completion') then
-      vim.lsp.completion.enable(true, client.id, ev.buf, {
-        autotrigger = false,
-        convert = function(item)
-          if item.kind == vim.lsp.protocol.CompletionItemKind.Function then
-            return {
-              abbr = item.label,
-              word = item.label,
-              kind = item.kind,
-            }
-          end
-
-          return item
-        end
-      })
-    end
-  end,
-})
-
-vim.opt.completeopt = { "menu", "menuone", "noselect", "popup", "preview" }
-
-vim.keymap.set("n", "<leader>cf", vim.lsp.buf.format, {})
-vim.keymap.set("n", "gD", vim.lsp.buf.declaration, {})
-vim.keymap.set("n", "gd", vim.lsp.buf.definition, {})
-vim.keymap.set({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, {})
-
-vim.keymap.set('i', '<c-space>', function()
-  vim.lsp.completion.get()
-end)
-
-vim.opt.ignorecase = true
-vim.opt.smartcase = false
-
-vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, {})
-
--- Copy Full File-Path
-vim.keymap.set("n", "<leader>pa", function()
-  local path = vim.fn.expand("%:p")
-  vim.fn.setreg("+", path)
-  print("file:", path)
-end)
-
--- ============================================================================
 -- STATUSLINE
 -- ============================================================================
 
@@ -195,16 +148,6 @@ local function git_branch()
   end
   return ""
 end
-
--- LSP status
-local function lsp_status()
-  local clients = vim.lsp.get_clients({ bufnr = 0 })
-  if #clients > 0 then
-    return clients[1].name
-  end
-  return "---"
-end
-
 
 -- File status
 local function file_editing_status()
@@ -242,37 +185,8 @@ local function mode_icon()
   return modes[mode] or ("  " .. mode:upper())
 end
 
-local function diagnostics_summary()
-  local icons = {
-    [vim.diagnostic.severity.ERROR] = "",
-    [vim.diagnostic.severity.WARN]  = "",
-    [vim.diagnostic.severity.INFO]  = "",
-    [vim.diagnostic.severity.HINT]  = "",
-  }
-
-  local bufnr = vim.api.nvim_get_current_buf()
-  local result = {}
-  local hasToShow = false
-
-  for severity, icon in pairs(icons) do
-    local count = #vim.diagnostic.get(bufnr, { severity = severity })
-    if count > 0 then
-      hasToShow = true
-      table.insert(result, string.format("%s %d", icon, count))
-    end
-  end
-
-  if not hasToShow then
-    return ""
-  end
-
-  return "[" .. table.concat(result, " ") .. "]"
-end
-
-_G.diagnostics_summary = diagnostics_summary
 _G.mode_icon = mode_icon
 _G.git_branch = git_branch
-_G.lsp_status = lsp_status
 _G.file_editing_status = file_editing_status
 
 vim.cmd([[
@@ -290,11 +204,8 @@ local function setup_dynamic_statusline()
         "%#StatusLine#",
         " [%t]",
         "%{v:lua.file_editing_status()}",
-        "%{v:lua.diagnostics_summary()}",
         "%=",
         "%{v:lua.git_branch()}",
-        " - ",
-        "%{v:lua.lsp_status()}",
         " - ",
         "%l:%c",
         "  ",
@@ -312,23 +223,3 @@ local function setup_dynamic_statusline()
 end
 
 setup_dynamic_statusline()
-
--- Better LSP UI
-vim.diagnostic.config({
-  virtual_text = { prefix = '●' },
-  signs = true,
-  underline = true,
-  update_in_insert = false,
-  severity_sort = true,
-})
-
-vim.diagnostic.config({
-  signs = {
-    text = {
-      [vim.diagnostic.severity.ERROR] = "",
-      [vim.diagnostic.severity.WARN]  = "",
-      [vim.diagnostic.severity.INFO]  = "",
-      [vim.diagnostic.severity.HINT]  = "",
-    }
-  }
-})
