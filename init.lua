@@ -114,7 +114,7 @@ vim.keymap.set("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
 -- colors
 local themes = {
   green = { fg = "#00FF00", bg = "#000000" },
-  basic = {}, -- plain noctishc, no overrides
+  basic = {}, -- plain synthwave, no overrides
 }
 
 local theme_file = vim.fn.stdpath("state") .. "/theme"
@@ -124,7 +124,7 @@ local function set_theme(name)
   if not t then
     return vim.notify("unknown theme: " .. name, vim.log.levels.ERROR)
   end
-  vim.cmd.colorscheme("noctishc")
+  vim.cmd.colorscheme("synthwave")
 
   if t.fg then
     local function hl(group, opts) vim.api.nvim_set_hl(0, group, opts) end
@@ -138,8 +138,8 @@ local function set_theme(name)
     hl("DashboardHeader", { fg = t.fg, bold = true })
     hl("StatusLine", { fg = t.bg, bg = t.fg })
     hl("StatusLineNC", { fg = t.fg, bg = t.bg })
+    hl("StatusLineBold", { bold = true })
   end
-  vim.api.nvim_set_hl(0, "StatusLineBold", { bold = true })
   return true
 end
 
@@ -150,6 +150,7 @@ end, {
   nargs = 1,
   complete = function() return vim.tbl_keys(themes) end,
 })
+vim.api.nvim_create_user_command("SynthLab", function() require("synthwave.lab").open() end, {})
 local saved = vim.fn.filereadable(theme_file) == 1 and vim.fn.readfile(theme_file)[1]
 set_theme(vim.env.NVIM_THEME or (themes[saved] and saved) or "green")
 
