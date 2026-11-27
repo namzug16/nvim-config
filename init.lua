@@ -197,6 +197,8 @@ vim.cmd([[
 local function setup_dynamic_statusline()
   vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {
     callback = function()
+      -- Neovim 0.12 draws statuslines in floats (e.g. Telescope) when one is set
+      if vim.api.nvim_win_get_config(0).relative ~= "" then return end
       vim.opt_local.statusline = table.concat {
         "  ",
         "%#StatusLineBold#",
@@ -217,6 +219,7 @@ local function setup_dynamic_statusline()
 
   vim.api.nvim_create_autocmd({ "WinLeave", "BufLeave" }, {
     callback = function()
+      if vim.api.nvim_win_get_config(0).relative ~= "" then return end
       vim.opt_local.statusline = "  [%t]%{v:lua.file_editing_status()}%=%l:%c  "
     end
   })
