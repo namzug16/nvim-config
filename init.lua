@@ -112,22 +112,46 @@ vim.keymap.set("v", "<A-j>", ":m '>+1<CR>gv=gv", { desc = "Move selection down" 
 vim.keymap.set("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
 
 -- colors
-local fg_color = "#00FF00"
-local bg_color = "#000000"
+local themes = {
+  green = { fg = "#00FF00", bg = "#000000" },
+  basic = {}, -- plain noctishc, no overrides
+}
 
-vim.api.nvim_set_hl(0, "MiniIndentscopeSymbol", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "WinSeparator", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "LineNr", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopeBorder", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopePromptCounter", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopePromptPrefix", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopePromptTitle", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopeResultsTitle", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopePreviewTitle", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "TelescopeSelectionCaret", { fg = fg_color, bg = "NONE" })
-vim.api.nvim_set_hl(0, "DashboardHeader", { fg = fg_color, bold = true })
-vim.api.nvim_set_hl(0, "StatusLine", { fg = bg_color, bg = fg_color })
-vim.api.nvim_set_hl(0, "StatusLineNC", { fg = fg_color, bg = bg_color })
+local theme_file = vim.fn.stdpath("state") .. "/theme"
+
+local function set_theme(name)
+  local t = themes[name]
+  if not t then
+    return vim.notify("unknown theme: " .. name, vim.log.levels.ERROR)
+  end
+  vim.cmd.colorscheme("noctishc")
+
+  if t.fg then
+    local function hl(group, opts) vim.api.nvim_set_hl(0, group, opts) end
+    for _, group in ipairs({
+      "MiniIndentscopeSymbol", "WinSeparator", "LineNr", "TelescopeBorder", "TelescopePromptCounter",
+      "TelescopePromptPrefix", "TelescopePromptTitle", "TelescopeResultsTitle", "TelescopePreviewTitle",
+      "TelescopeSelectionCaret",
+    }) do
+      hl(group, { fg = t.fg, bg = "NONE" })
+    end
+    hl("DashboardHeader", { fg = t.fg, bold = true })
+    hl("StatusLine", { fg = t.bg, bg = t.fg })
+    hl("StatusLineNC", { fg = t.fg, bg = t.bg })
+  end
+  vim.api.nvim_set_hl(0, "StatusLineBold", { bold = true })
+  return true
+end
+
+-- :Theme basic (saved for next start), or one-off from the shell: NVIM_THEME=basic nvim
+vim.api.nvim_create_user_command("Theme", function(opts)
+  if set_theme(opts.args) then vim.fn.writefile({ opts.args }, theme_file) end
+end, {
+  nargs = 1,
+  complete = function() return vim.tbl_keys(themes) end,
+})
+local saved = vim.fn.filereadable(theme_file) == 1 and vim.fn.readfile(theme_file)[1]
+set_theme(vim.env.NVIM_THEME or (themes[saved] and saved) or "green")
 
 -- Replace Search Command
 vim.api.nvim_create_user_command('RS', function(opts)
@@ -189,10 +213,6 @@ _G.mode_icon = mode_icon
 _G.git_branch = git_branch
 _G.file_editing_status = file_editing_status
 
-vim.cmd([[
-  highlight StatusLineBold gui=bold cterm=bold
-]])
-
 -- Function to change statusline based on window focus
 local function setup_dynamic_statusline()
   vim.api.nvim_create_autocmd({ "WinEnter", "BufEnter" }, {
@@ -214,8 +234,6 @@ local function setup_dynamic_statusline()
       }
     end
   })
-
-  vim.api.nvim_set_hl(0, "StatusLineBold", { bold = true })
 
   vim.api.nvim_create_autocmd({ "WinLeave", "BufLeave" }, {
     callback = function()
